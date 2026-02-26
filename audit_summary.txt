@@ -1,0 +1,171 @@
+==============================================================
+  AI-AUGMENTED LEGACY .NET AUDIT REPORT
+  Generated: 2026-02-26T08:16:12.819797Z
+==============================================================
+
+EXECUTIVE SUMMARY
+----------------------------------------
+Files Analyzed:          2
+Total Code Findings:     9
+Schema Issues:           6
+Controllers w/ Raw SQL:  2
+Service Layer Present:   False
+Hardcoded Credentials:   True
+Avg Complexity Score:    90.0 / 100
+
+SEVERITY BREAKDOWN
+----------------------------------------
+  CRITICAL     5
+  HIGH         3
+  MEDIUM       1
+
+FINDINGS
+----------------------------------------
+  [HIGH] LAYER_VIOLATION
+  File: InvoiceController.cs (line 21)
+  Issue: InvoiceController is a Controller with 6 direct SQL call(s). Data access belongs in a Repository/Service layer.
+  Fix:   Extract data access into a dedicated Repository class. Introduce a Service layer for business logic.
+
+  [CRITICAL] SECURITY
+  File: InvoiceController.cs (line 10)
+  Issue: Hardcoded database connection string detected in InvoiceController. Credentials are exposed in source code.
+  Fix:   Move to environment variables or a secrets manager (e.g., AWS Secrets Manager, Azure Key Vault, .env files).
+
+  [CRITICAL] SECURITY
+  File: InvoiceController.cs (line 24)
+  Issue: Potential SQL injection: string interpolation used in SQL query in InvoiceController.
+  Fix:   Use parameterized queries or an ORM (e.g., SQLAlchemy, Entity Framework).
+
+  [CRITICAL] SECURITY
+  File: InvoiceController.cs (line 55)
+  Issue: Hardcoded SMTP or service credentials found in InvoiceController.
+  Fix:   Use environment variables or a configuration service for all credentials.
+
+  [MEDIUM] RELIABILITY
+  File: InvoiceController.cs (line 81)
+  Issue: Exception caught without logging or re-throw in InvoiceController.
+  Fix:   Implement structured logging (e.g., Serilog/ILogger). Never silently swallow exceptions in production code.
+
+  [HIGH] LAYER_VIOLATION
+  File: CustomerController.cs (line 22)
+  Issue: CustomerController is a Controller with 10 direct SQL call(s). Data access belongs in a Repository/Service layer.
+  Fix:   Extract data access into a dedicated Repository class. Introduce a Service layer for business logic.
+
+  [CRITICAL] SECURITY
+  File: CustomerController.cs (line 11)
+  Issue: Hardcoded database connection string detected in CustomerController. Credentials are exposed in source code.
+  Fix:   Move to environment variables or a secrets manager (e.g., AWS Secrets Manager, Azure Key Vault, .env files).
+
+  [CRITICAL] SECURITY
+  File: CustomerController.cs (line 25)
+  Issue: Potential SQL injection: string interpolation used in SQL query in CustomerController.
+  Fix:   Use parameterized queries or an ORM (e.g., SQLAlchemy, Entity Framework).
+
+  [HIGH] PERFORMANCE
+  File: CustomerController.cs (line 28)
+  Issue: Potential N+1 query pattern in CustomerController: SQL calls inside a read loop.
+  Fix:   Replace with a JOIN or batch query. Consider implementing a DataLoader pattern.
+
+SCHEMA ISSUES
+----------------------------------------
+  [MEDIUM] Customers: 'created_date' column likely duplicates an existing 'CreatedAt' column.
+  Fix: Consolidate to a single timestamp column with consistent naming convention.
+
+  [MEDIUM] Customers: Column uses deprecated TEXT type.
+  Fix: Migrate to NVARCHAR(MAX) or VARCHAR(MAX).
+
+  [LOW] Customers: 'LegacyId' column is an unmaintained migration artifact.
+  Fix: Audit usage, document purpose, or safely drop if unused.
+
+  [MEDIUM] Products: 'product_sku' appears to duplicate 'SKU' column.
+  Fix: Remove duplicate column after data migration validation.
+
+  [MEDIUM] Customers: Duplicate index on Email column (IX_Customers_Email + IX_Customers_EmailAddress).
+  Fix: Drop one duplicate index to reduce write overhead.
+
+  [HIGH] Orders: No index detected on Orders.Date — commonly used in range queries and reports.
+  Fix: Add: CREATE INDEX IX_Orders_Date ON Orders(Date) INCLUDE (CustomerId, Total)
+
+COMPLEXITY SCORES (Higher = Harder to Refactor)
+----------------------------------------
+  InvoiceController              ██████████████████░░ 94/100
+  CustomerController             █████████████████░░░ 86/100
+
+MODERNIZATION ROADMAP
+----------------------------------------
+  Phase 1: Security Remediation [CRITICAL]
+  Estimated: 3–5 days
+  Actions:
+    • Rotate all hardcoded credentials immediately
+    • Move secrets to environment variables / secrets manager
+    • Replace string-interpolated SQL with parameterized queries
+    • Audit all SQL Server user permissions (principle of least privilege)
+
+  Phase 2: Introduce Service + Repository Layer [HIGH]
+  Estimated: 10–15 days
+  Actions:
+    • Extract all data access logic into Repository classes
+    • Introduce Service layer for business logic orchestration
+    • Eliminate duplicated validation across controllers
+    • Define clear interface contracts (ICustomerRepository, IOrderService)
+
+  Phase 3: Performance & Reliability Fixes [HIGH]
+  Estimated: 5–8 days
+  Actions:
+    • Eliminate N+1 query patterns with batch queries / JOINs
+    • Add structured logging throughout (Serilog or similar)
+    • Implement retry/circuit-breaker for external calls (email, etc.)
+    • Add missing database indexes on high-cardinality filtered columns
+
+  Phase 4: Schema Modernization [MEDIUM]
+  Estimated: 5–10 days
+  Actions:
+    • Consolidate duplicate columns (CreatedAt/created_date, SKU/product_sku)
+    • Add missing FK constraints and drop orphaned columns
+    • Replace TEXT types with NVARCHAR(MAX)
+    • Standardize naming conventions across all tables
+    • Remove duplicate indexes
+
+  Phase 5: Backend Migration: .NET → Python (FastAPI) [PLANNED]
+  Estimated: 30–45 days
+  Actions:
+    • Strangler-fig pattern: expose existing .NET controllers as internal APIs first
+    • Rebuild each controller as a FastAPI router incrementally
+    • Implement SQLAlchemy ORM models mapped to cleaned schema
+    • Run .NET and Python backends in parallel with feature flags
+    • Validate parity with automated regression tests before cutover
+
+  Phase 6: Frontend Rebuild: Server-Rendered → React/Next.js [PLANNED]
+  Estimated: 20–30 days
+  Actions:
+    • Audit all server-rendered views and map to React component boundaries
+    • Define API contract between Python backend and Next.js frontend
+    • Build component library starting with highest-traffic pages
+    • Implement incremental static regeneration (ISR) where applicable
+    • Deploy on Vercel or similar with CI/CD pipeline
+
+  Phase 7: SQL Server → Target DB Migration [PLANNED]
+  Estimated: 10–20 days
+  Actions:
+    • Evaluate target: PostgreSQL (recommended) vs retain SQL Server
+    • Use pgloader or custom migration scripts for data transfer
+    • Validate row counts, referential integrity, and data types post-migration
+    • Archive legacy SQL Server instance (do not delete for 90 days)
+
+MIGRATION FEASIBILITY
+----------------------------------------
+  Overall Risk:        MEDIUM-HIGH
+  Total Estimate:      80–120 working days (full Phase 1–7)
+  Approach:            Strangler-fig pattern with parallel run period
+
+  Technology Stack Recommendations:
+    backend      Python 3.12 + FastAPI + SQLAlchemy 2.0
+    frontend     Next.js 14 (App Router) + TypeScript + Tailwind CSS
+    database     PostgreSQL 16 (migrated from SQL Server)
+    auth         Auth0 or Supabase Auth (replace any custom auth)
+    hosting      Railway / Render for backend, Vercel for frontend
+    ci_cd        GitHub Actions
+
+==============================================================
+  END OF REPORT
+==============================================================

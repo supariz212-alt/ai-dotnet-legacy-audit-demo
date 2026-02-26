@@ -1,0 +1,292 @@
+{
+  "generated_at": "2026-02-26T08:16:12.819797Z",
+  "project_path": "./legacy_app",
+  "summary": {
+    "files_analyzed": 2,
+    "total_findings": 9,
+    "schema_issues": 6,
+    "severity_breakdown": {
+      "HIGH": 3,
+      "CRITICAL": 5,
+      "MEDIUM": 1
+    },
+    "category_breakdown": {
+      "LAYER_VIOLATION": 2,
+      "SECURITY": 5,
+      "RELIABILITY": 1,
+      "PERFORMANCE": 1
+    },
+    "controllers_with_direct_sql": 2,
+    "service_layer_exists": false,
+    "hardcoded_credentials_found": true,
+    "avg_complexity_score": 90.0
+  },
+  "findings": [
+    {
+      "severity": "HIGH",
+      "category": "LAYER_VIOLATION",
+      "file": "legacy_app/Controllers/InvoiceController.cs",
+      "line": 21,
+      "description": "InvoiceController is a Controller with 6 direct SQL call(s). Data access belongs in a Repository/Service layer.",
+      "recommendation": "Extract data access into a dedicated Repository class. Introduce a Service layer for business logic."
+    },
+    {
+      "severity": "CRITICAL",
+      "category": "SECURITY",
+      "file": "legacy_app/Controllers/InvoiceController.cs",
+      "line": 10,
+      "description": "Hardcoded database connection string detected in InvoiceController. Credentials are exposed in source code.",
+      "recommendation": "Move to environment variables or a secrets manager (e.g., AWS Secrets Manager, Azure Key Vault, .env files)."
+    },
+    {
+      "severity": "CRITICAL",
+      "category": "SECURITY",
+      "file": "legacy_app/Controllers/InvoiceController.cs",
+      "line": 24,
+      "description": "Potential SQL injection: string interpolation used in SQL query in InvoiceController.",
+      "recommendation": "Use parameterized queries or an ORM (e.g., SQLAlchemy, Entity Framework)."
+    },
+    {
+      "severity": "CRITICAL",
+      "category": "SECURITY",
+      "file": "legacy_app/Controllers/InvoiceController.cs",
+      "line": 55,
+      "description": "Hardcoded SMTP or service credentials found in InvoiceController.",
+      "recommendation": "Use environment variables or a configuration service for all credentials."
+    },
+    {
+      "severity": "MEDIUM",
+      "category": "RELIABILITY",
+      "file": "legacy_app/Controllers/InvoiceController.cs",
+      "line": 81,
+      "description": "Exception caught without logging or re-throw in InvoiceController.",
+      "recommendation": "Implement structured logging (e.g., Serilog/ILogger). Never silently swallow exceptions in production code."
+    },
+    {
+      "severity": "HIGH",
+      "category": "LAYER_VIOLATION",
+      "file": "legacy_app/Controllers/CustomerController.cs",
+      "line": 22,
+      "description": "CustomerController is a Controller with 10 direct SQL call(s). Data access belongs in a Repository/Service layer.",
+      "recommendation": "Extract data access into a dedicated Repository class. Introduce a Service layer for business logic."
+    },
+    {
+      "severity": "CRITICAL",
+      "category": "SECURITY",
+      "file": "legacy_app/Controllers/CustomerController.cs",
+      "line": 11,
+      "description": "Hardcoded database connection string detected in CustomerController. Credentials are exposed in source code.",
+      "recommendation": "Move to environment variables or a secrets manager (e.g., AWS Secrets Manager, Azure Key Vault, .env files)."
+    },
+    {
+      "severity": "CRITICAL",
+      "category": "SECURITY",
+      "file": "legacy_app/Controllers/CustomerController.cs",
+      "line": 25,
+      "description": "Potential SQL injection: string interpolation used in SQL query in CustomerController.",
+      "recommendation": "Use parameterized queries or an ORM (e.g., SQLAlchemy, Entity Framework)."
+    },
+    {
+      "severity": "HIGH",
+      "category": "PERFORMANCE",
+      "file": "legacy_app/Controllers/CustomerController.cs",
+      "line": 28,
+      "description": "Potential N+1 query pattern in CustomerController: SQL calls inside a read loop.",
+      "recommendation": "Replace with a JOIN or batch query. Consider implementing a DataLoader pattern."
+    }
+  ],
+  "class_analyses": [
+    {
+      "name": "InvoiceController",
+      "file": "legacy_app/Controllers/InvoiceController.cs",
+      "methods": [
+        "GenerateInvoice",
+        "ApplyDiscount"
+      ],
+      "sql_calls": 6,
+      "has_connection_string": true,
+      "has_service_layer": false,
+      "layer": "CONTROLLER"
+    },
+    {
+      "name": "CustomerController",
+      "file": "legacy_app/Controllers/CustomerController.cs",
+      "methods": [
+        "GetCustomerOrders",
+        "UpdateCustomerEmail",
+        "GetAllCustomersWithOrders"
+      ],
+      "sql_calls": 10,
+      "has_connection_string": true,
+      "has_service_layer": false,
+      "layer": "CONTROLLER"
+    }
+  ],
+  "schema_issues": [
+    {
+      "table": "Customers",
+      "issue": "'created_date' column likely duplicates an existing 'CreatedAt' column.",
+      "severity": "MEDIUM",
+      "recommendation": "Consolidate to a single timestamp column with consistent naming convention."
+    },
+    {
+      "table": "Customers",
+      "issue": "Column uses deprecated TEXT type.",
+      "severity": "MEDIUM",
+      "recommendation": "Migrate to NVARCHAR(MAX) or VARCHAR(MAX)."
+    },
+    {
+      "table": "Customers",
+      "issue": "'LegacyId' column is an unmaintained migration artifact.",
+      "severity": "LOW",
+      "recommendation": "Audit usage, document purpose, or safely drop if unused."
+    },
+    {
+      "table": "Products",
+      "issue": "'product_sku' appears to duplicate 'SKU' column.",
+      "severity": "MEDIUM",
+      "recommendation": "Remove duplicate column after data migration validation."
+    },
+    {
+      "table": "Customers",
+      "issue": "Duplicate index on Email column (IX_Customers_Email + IX_Customers_EmailAddress).",
+      "severity": "MEDIUM",
+      "recommendation": "Drop one duplicate index to reduce write overhead."
+    },
+    {
+      "table": "Orders",
+      "issue": "No index detected on Orders.Date \u2014 commonly used in range queries and reports.",
+      "severity": "HIGH",
+      "recommendation": "Add: CREATE INDEX IX_Orders_Date ON Orders(Date) INCLUDE (CustomerId, Total)"
+    }
+  ],
+  "dependency_map": {
+    "InvoiceController": [
+      "SqlConnection (Direct DB)",
+      "Hardcoded Connection String",
+      "MVC Framework (System.Web.Mvc)"
+    ],
+    "CustomerController": [
+      "SqlConnection (Direct DB)",
+      "Hardcoded Connection String",
+      "MVC Framework (System.Web.Mvc)"
+    ]
+  },
+  "complexity_scores": {
+    "InvoiceController": 94,
+    "CustomerController": 86
+  },
+  "modernization_roadmap": [
+    {
+      "phase": 1,
+      "priority": "CRITICAL",
+      "title": "Security Remediation",
+      "effort_days": "3\u20135",
+      "actions": [
+        "Rotate all hardcoded credentials immediately",
+        "Move secrets to environment variables / secrets manager",
+        "Replace string-interpolated SQL with parameterized queries",
+        "Audit all SQL Server user permissions (principle of least privilege)"
+      ]
+    },
+    {
+      "phase": 2,
+      "priority": "HIGH",
+      "title": "Introduce Service + Repository Layer",
+      "effort_days": "10\u201315",
+      "actions": [
+        "Extract all data access logic into Repository classes",
+        "Introduce Service layer for business logic orchestration",
+        "Eliminate duplicated validation across controllers",
+        "Define clear interface contracts (ICustomerRepository, IOrderService)"
+      ]
+    },
+    {
+      "phase": 3,
+      "priority": "HIGH",
+      "title": "Performance & Reliability Fixes",
+      "effort_days": "5\u20138",
+      "actions": [
+        "Eliminate N+1 query patterns with batch queries / JOINs",
+        "Add structured logging throughout (Serilog or similar)",
+        "Implement retry/circuit-breaker for external calls (email, etc.)",
+        "Add missing database indexes on high-cardinality filtered columns"
+      ]
+    },
+    {
+      "phase": 4,
+      "priority": "MEDIUM",
+      "title": "Schema Modernization",
+      "effort_days": "5\u201310",
+      "actions": [
+        "Consolidate duplicate columns (CreatedAt/created_date, SKU/product_sku)",
+        "Add missing FK constraints and drop orphaned columns",
+        "Replace TEXT types with NVARCHAR(MAX)",
+        "Standardize naming conventions across all tables",
+        "Remove duplicate indexes"
+      ]
+    },
+    {
+      "phase": 5,
+      "priority": "PLANNED",
+      "title": "Backend Migration: .NET \u2192 Python (FastAPI)",
+      "effort_days": "30\u201345",
+      "actions": [
+        "Strangler-fig pattern: expose existing .NET controllers as internal APIs first",
+        "Rebuild each controller as a FastAPI router incrementally",
+        "Implement SQLAlchemy ORM models mapped to cleaned schema",
+        "Run .NET and Python backends in parallel with feature flags",
+        "Validate parity with automated regression tests before cutover"
+      ]
+    },
+    {
+      "phase": 6,
+      "priority": "PLANNED",
+      "title": "Frontend Rebuild: Server-Rendered \u2192 React/Next.js",
+      "effort_days": "20\u201330",
+      "actions": [
+        "Audit all server-rendered views and map to React component boundaries",
+        "Define API contract between Python backend and Next.js frontend",
+        "Build component library starting with highest-traffic pages",
+        "Implement incremental static regeneration (ISR) where applicable",
+        "Deploy on Vercel or similar with CI/CD pipeline"
+      ]
+    },
+    {
+      "phase": 7,
+      "priority": "PLANNED",
+      "title": "SQL Server \u2192 Target DB Migration",
+      "effort_days": "10\u201320",
+      "actions": [
+        "Evaluate target: PostgreSQL (recommended) vs retain SQL Server",
+        "Use pgloader or custom migration scripts for data transfer",
+        "Validate row counts, referential integrity, and data types post-migration",
+        "Archive legacy SQL Server instance (do not delete for 90 days)"
+      ]
+    }
+  ],
+  "migration_feasibility": {
+    "overall_risk": "MEDIUM-HIGH",
+    "estimated_total_days": "80\u2013120 working days (full Phase 1\u20137)",
+    "recommended_approach": "Strangler-fig pattern with parallel run period",
+    "biggest_risks": [
+      "Undocumented business logic embedded in SQL stored procedures",
+      "Missing FK constraints may hide data integrity issues",
+      "No service layer means business rules are scattered",
+      "Hardcoded credentials require immediate rotation before any access is shared"
+    ],
+    "quick_wins": [
+      "Credentials rotation and parameterized queries (Phase 1): 3\u20135 days",
+      "Service/Repository layer introduction reduces test surface complexity",
+      "Schema cleanup can run in parallel with backend work"
+    ],
+    "technology_recommendations": {
+      "backend": "Python 3.12 + FastAPI + SQLAlchemy 2.0",
+      "frontend": "Next.js 14 (App Router) + TypeScript + Tailwind CSS",
+      "database": "PostgreSQL 16 (migrated from SQL Server)",
+      "auth": "Auth0 or Supabase Auth (replace any custom auth)",
+      "hosting": "Railway / Render for backend, Vercel for frontend",
+      "ci_cd": "GitHub Actions"
+    }
+  }
+}
